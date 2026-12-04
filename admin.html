@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Operator admin57 — RITMA57</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="config.js"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen p-4 md:p-8 font-sans">
+
+  <!-- Login Operator -->
+  <div id="adminLogin" class="max-w-sm mx-auto mt-16 bg-white p-6 rounded-2xl shadow-lg space-y-4">
+    <div class="text-center">
+      <p id="adminPlatformTitle" class="text-xs font-bold text-blue-600 uppercase tracking-wider"></p>
+      <h1 class="text-xl font-extrabold mt-1">Login Operator</h1>
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-600 mb-1">Username Admin</label>
+      <input id="userAdminInput" type="text" value="admin57" class="w-full border rounded-xl p-3 font-semibold" />
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-600 mb-1">PIN Operator</label>
+      <input id="pinAdminInput" type="password" inputmode="numeric" placeholder="Masukkan PIN" class="w-full border rounded-xl p-3" />
+    </div>
+    <button onclick="cekLoginAdmin()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl">
+      Masuk Panel admin57
+    </button>
+  </div>
+
+  <!-- Dashboard Operator -->
+  <div id="adminApp" class="hidden max-w-6xl mx-auto space-y-6">
+    <div class="bg-white rounded-2xl p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-extrabold text-slate-900">Panel Operator (<span id="badgeAdminName">admin57</span>)</h1>
+        <p id="adminSub" class="text-sm text-slate-500"></p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="setAktif(null)" class="bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold px-4 py-2 rounded-xl text-sm">
+          Jeda / Kosongkan Layar
+        </button>
+        <button onclick="exportCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-sm">
+          Download Rekap Excel (CSV)
+        </button>
+      </div>
+    </div>
+
+    <!-- Form Tambah Satuan & Input Massal -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Tambah Satuan -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm space-y-3">
+        <h2 class="font-bold text-lg">Tambah 1 Kelompok</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input id="inUrutan" type="number" placeholder="No. Urut (1)" class="border rounded-xl p-3" />
+          <select id="inKelas" class="border rounded-xl p-3 bg-white font-semibold"></select>
+          <input id="inKelompok" type="text" placeholder="Nama Kelompok" class="border rounded-xl p-3 sm:col-span-3" />
+        </div>
+        <button onclick="tambahPeserta()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-2.5 rounded-xl w-full sm:w-auto">
+          + Tambah Kelompok
+        </button>
+      </div>
+
+      <!-- Input Massal 25 Kelompok -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm space-y-3">
+        <h2 class="font-bold text-lg">Input Massal Cepat (Copy-Paste Excel)</h2>
+        <p class="text-xs text-slate-500">
+          Format tiap baris: <b>Urutan ; Nama Kelompok ; Kelas</b> (atau salin langsung 3 kolom dari Excel lalu tempel di sini).
+        </p>
+        <textarea id="bulkInput" rows="3" placeholder="1; Tim Garuda; 9A&#10;2; Tim Nusantara; 9B&#10;3; Tim Pelita; 9C" class="w-full border rounded-xl p-3 text-sm font-mono"></textarea>
+        <button onclick="importMassal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-2.5 rounded-xl w-full sm:w-auto">
+          Import Semua Baris
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabel Kontrol Peserta -->
+    <div class="bg-white rounded-2xl p-6 shadow-sm overflow-x-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="font-bold text-lg">Daftar Tampil & Kontrol Live (<span id="jumlahKelompokAdmin">0</span> Kelompok)</h2>
+      </div>
+      <table class="w-full text-left border-collapse text-sm">
+        <thead>
+          <tr class="border-b text-slate-500 uppercase text-xs">
+            <th class="py-3 px-2">Urut</th>
+            <th class="py-3 px-2">Kelompok & Kelas</th>
+            <th class="py-3 px-2 text-center">Juri 1</th>
+            <th class="py-3 px-2 text-center">Juri 2</th>
+            <th class="py-3 px-2 text-center">Juri 3</th>
+            <th class="py-3 px-2 text-center">Total</th>
+            <th class="py-3 px-2 text-right">Kontrol</th>
+          </tr>
+        </thead>
+        <tbody id="tabelAdmin" class="divide-y"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let dataCache = {};
+
+    document.getElementById("adminPlatformTitle").textContent = NAMA_PLATFORM;
+    document.getElementById("adminSub").textContent = SUBJUDUL_PLATFORM;
+    document.getElementById("badgeAdminName").textContent = ADMIN_USERNAME;
+    document.title = `Operator ${ADMIN_USERNAME} — ${NAMA_PLATFORM}`;
+
+    // Isi pilihan kelas 9A s.d. 9G dari config.js
+    const selectKelasEl = document.getElementById("inKelas");
+    DAFTAR_KELAS.forEach((kls) => {
+      const opt = document.createElement("option");
+      opt.value = kls;
+      opt.textContent = "Kelas " + kls;
+      selectKelasEl.appendChild(opt);
+    });
+
+    if (sessionStorage.getItem("admin_auth") === "ok") {
+      bukaAdmin();
+    }
+
+    function cekLoginAdmin() {
+      const user = document.getElementById("userAdminInput").value.trim();
+      const pin = document.getElementById("pinAdminInput").value.trim();
+      if (user === ADMIN_USERNAME && pin === PIN_ADMIN) {
+        sessionStorage.setItem("admin_auth", "ok");
+        bukaAdmin();
+      } else {
+        alert("Username atau PIN Operator salah!");
+      }
+    }
+
+    function bukaAdmin() {
+      document.getElementById("adminLogin").classList.add("hidden");
+      document.getElementById("adminApp").classList.remove("hidden");
+      mulaiPantau();
+    }
+
+    function tambahPeserta() {
+      const urutan = Number(document.getElementById("inUrutan").value);
+      const namaKelompok = document.getElementById("inKelompok").value.trim();
+      const kelas = document.getElementById("inKelas").value;
+      if (!urutan || !namaKelompok) return alert("Nomor urut dan nama kelompok wajib diisi!");
+
+      db.ref("lomba/peserta").push({
+        urutan: urutan,
+        namaKelompok: namaKelompok,
+        kelas: kelas
+      }).then(() => {
+        document.getElementById("inUrutan").value = urutan + 1;
+        document.getElementById("inKelompok").value = "";
+      });
+    }
+
+    function importMassal() {
+      const raw = document.getElementById("bulkInput").value.trim();
+      if (!raw) return alert("Tempelkan daftar kelompok terlebih dahulu!");
+
+      const lines = raw.split(/\r?\n/).filter((l) => l.trim() !== "");
+      const updates = {};
+      let jumlah = 0;
+
+      lines.forEach((line) => {
+        const cols = line.split(/[\t;,]/).map((c) => c.trim());
+        if (cols.length >= 3) {
+          const urutan = Number(cols[0]);
+          const namaKelompok = cols[1];
+          const kelas = cols[2].toUpperCase();
+          if (urutan && namaKelompok && kelas) {
+            const newKey = db.ref("lomba/peserta").push().key;
+            updates["lomba/peserta/" + newKey] = { urutan, namaKelompok, kelas };
+            jumlah++;
+          }
+        }
+      });
+
+      if (jumlah === 0) return alert("Format tidak terbaca. Gunakan pemisah titik koma (;), koma (,), atau salin 3 kolom langsung dari Excel.");
+
+      db.ref().update(updates).then(() => {
+        document.getElementById("bulkInput").value = "";
+        alert(`Berhasil menambahkan ${jumlah} kelompok!`);
+      });
+    }
+
+    function setAktif(id) {
+      db.ref("lomba/activeId").set(id);
+    }
+
+    function hapusPeserta(id) {
+      const p = dataCache.peserta && dataCache.peserta[id];
+      const nama = p ? p.namaKelompok : "kelompok ini";
+      if (!confirm(`Hapus "${nama}" beserta seluruh nilainya?`)) return;
+      if (dataCache.activeId === id) {
+        db.ref("lomba/activeId").set(null);
+      }
+      db.ref("lomba/peserta/" + id).remove();
+    }
+
+    function mulaiPantau() {
+      db.ref("lomba").on("value", (snap) => {
+        dataCache = snap.val() || {};
+        const activeId = dataCache.activeId || null;
+        const pesertaMap = dataCache.peserta || {};
+
+        const list = Object.keys(pesertaMap).map((id) => ({ id, ...pesertaMap[id] }))
+          .sort((a, b) => Number(a.urutan) - Number(b.urutan));
+
+        document.getElementById("jumlahKelompokAdmin").textContent = list.length;
+        const tbody = document.getElementById("tabelAdmin");
+
+        if (list.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-slate-400">Belum ada peserta ditambahkan.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = list.map((p) => {
+          const n = p.nilai || {};
+          const j1 = n.juri1 && n.juri1.submitted ? n.juri1.total : "-";
+          const j2 = n.juri2 && n.juri2.submitted ? n.juri2.total : "-";
+          const j3 = n.juri3 && n.juri3.submitted ? n.juri3.total : "-";
+          const tot = (j1 !== "-" ? j1 : 0) + (j2 !== "-" ? j2 : 0) + (j3 !== "-" ? j3 : 0);
+          const isAktif = p.id === activeId;
+
+          return `
+            <tr class="${isAktif ? "bg-emerald-50" : ""}">
+              <td class="py-2.5 px-2 font-bold">#${escapeHtml(p.urutan)}</td>
+              <td class="py-2.5 px-2">
+                <div class="font-bold">${escapeHtml(p.namaKelompok)}</div>
+                <div class="text-xs text-slate-500">Kelas ${escapeHtml(p.kelas)}</div>
+              </td>
+              <td class="py-2.5 px-2 text-center">${j1}</td>
+              <td class="py-2.5 px-2 text-center">${j2}</td>
+              <td class="py-2.5 px-2 text-center">${j3}</td>
+              <td class="py-2.5 px-2 text-center font-bold text-blue-700">${tot}</td>
+              <td class="py-2.5 px-2 text-right space-x-1 whitespace-nowrap">
+                <button onclick="setAktif('${p.id}')" class="px-3 py-1.5 rounded-lg font-bold text-xs ${isAktif ? "bg-emerald-600 text-white" : "bg-blue-600 hover:bg-blue-700 text-white"}">
+                  ${isAktif ? "● Sedang Tampil" : "Tampilkan"}
+                </button>
+                <button onclick="hapusPeserta('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 font-bold text-xs">
+                  Hapus
+                </button>
+              </td>
+            </tr>`;
+        }).join("");
+      });
+    }
+
+    function csvCell(val) {
+      return `"${String(val ?? "").replace(/"/g, '""')}"`;
+    }
+
+    function exportCSV() {
+      const pesertaMap = dataCache.peserta || {};
+      const list = Object.keys(pesertaMap).map((id) => ({ id, ...pesertaMap[id] }))
+        .sort((a, b) => Number(a.urutan) - Number(b.urutan));
+      if (list.length === 0) return alert("Belum ada data untuk diunduh.");
+
+      let csv = "\uFEFFUrutan,Nama Kelompok,Kelas,Juri 1,Juri 2,Juri 3,Skor Akhir\n";
+      list.forEach((p) => {
+        const n = p.nilai || {};
+        const j1 = n.juri1 && n.juri1.submitted ? n.juri1.total : 0;
+        const j2 = n.juri2 && n.juri2.submitted ? n.juri2.total : 0;
+        const j3 = n.juri3 && n.juri3.submitted ? n.juri3.total : 0;
+        const total = j1 + j2 + j3;
+        csv += [csvCell(p.urutan), csvCell(p.namaKelompok), csvCell(p.kelas), j1, j2, j3, total].join(",") + "\n";
+      });
+
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `rekap-nilai-${NAMA_PLATFORM.toLowerCase()}.csv`;
+      a.click();
+    }
+  </script>
+</body>
+</html>
+PK

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RITMA57 — Live Score Senam Kreasi SMPN 57 Surabaya</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="config.js"></script>
+</head>
+<body class="bg-slate-950 text-white min-h-screen flex flex-col font-sans">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-indigo-950 via-blue-900 to-slate-900 border-b border-blue-700/50 px-6 py-3.5 flex items-center justify-between shadow-lg">
+    <div>
+      <p id="subjudulHeader" class="text-cyan-400 text-xs md:text-sm font-bold tracking-widest uppercase"></p>
+      <h1 id="judulHeader" class="text-2xl md:text-3xl font-black tracking-tight text-white"></h1>
+    </div>
+    <div class="flex items-center gap-2.5 bg-red-600/20 border border-red-500/50 px-4 py-1.5 rounded-full">
+      <span class="w-2.5 h-2.5 bg-red-500 rounded-full animate-ping"></span>
+      <span class="text-red-300 font-bold tracking-wider text-xs md:text-sm">LIVE SCORE</span>
+    </div>
+  </header>
+
+  <!-- Konten Utama -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 p-5 max-w-[1680px] w-full mx-auto">
+
+    <!-- Kolom Kiri: Peserta Sedang Tampil -->
+    <section class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between shadow-2xl">
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <span class="bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
+            Sedang Tampil
+          </span>
+          <span id="activeUrutan" class="text-slate-300 font-bold text-base">Urutan: -</span>
+        </div>
+
+        <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-5 text-center mb-5">
+          <h2 id="activeNama" class="text-2xl md:text-3xl font-black text-white mb-1">Menunggu Peserta...</h2>
+          <p id="activeKelas" class="text-lg text-amber-400 font-bold">-</p>
+        </div>
+
+        <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2.5">Status Penilaian 3 Juri</h3>
+        <div class="space-y-2.5" id="juriCards"></div>
+      </div>
+
+      <!-- Skor Akhir Peserta Aktif -->
+      <div class="mt-5 bg-gradient-to-r from-emerald-900/60 to-teal-900/60 border border-emerald-500/50 rounded-xl p-4 flex items-center justify-between">
+        <div>
+          <p class="text-emerald-300 text-xs font-bold uppercase tracking-wider">Skor Akhir Gabungan</p>
+          <p id="activeAvg" class="text-slate-300 text-xs mt-0.5">Menunggu input nilai juri</p>
+        </div>
+        <div id="activeGrandTotal" class="text-4xl md:text-5xl font-black text-emerald-400">0</div>
+      </div>
+    </section>
+
+    <!-- Kolom Kanan: Leaderboard (Siap untuk ±25 Kelompok) -->
+    <section class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg md:text-xl font-extrabold text-amber-400 uppercase tracking-wider">🏆 Leaderboard Sementara</h2>
+        <span id="totalPesertaInfo" class="text-xs md:text-sm font-semibold text-slate-400">0 Kelompok</span>
+      </div>
+
+      <div class="overflow-y-auto max-h-[calc(100vh-195px)] pr-1">
+        <table class="w-full text-left border-collapse">
+          <thead class="sticky top-0 bg-slate-900 z-10">
+            <tr class="border-b border-slate-700 text-slate-400 text-xs uppercase tracking-wider">
+              <th class="py-2.5 px-2 text-center">Rank</th>
+              <th class="py-2.5 px-2 text-center">No</th>
+              <th class="py-2.5 px-3">Kelompok / Kelas</th>
+              <th class="py-2.5 px-2 text-center">Juri 1</th>
+              <th class="py-2.5 px-2 text-center">Juri 2</th>
+              <th class="py-2.5 px-2 text-center">Juri 3</th>
+              <th class="py-2.5 px-3 text-right">Skor Akhir</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboardBody" class="divide-y divide-slate-800/80 text-sm">
+            <tr><td colspan="7" class="text-center py-10 text-slate-500">Belum ada data peserta.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    document.getElementById("judulHeader").textContent = NAMA_PLATFORM;
+    document.getElementById("subjudulHeader").textContent = SUBJUDUL_PLATFORM;
+    document.title = `${NAMA_PLATFORM} — Live Score Senam Kreasi`;
+
+    function renderJuriStatus(nilaiObj) {
+      const container = document.getElementById("juriCards");
+      const slots = ["juri1", "juri2", "juri3"];
+      let html = "";
+      let grandTotal = 0;
+      let countSubmitted = 0;
+
+      slots.forEach((slot, idx) => {
+        const data = nilaiObj && nilaiObj[slot] ? nilaiObj[slot] : null;
+        const namaDefault = DATA_JURI[slot] || ("Juri " + (idx + 1));
+        const labelJuri = "Juri " + (idx + 1);
+
+        if (data && data.submitted) {
+          grandTotal += Number(data.total || 0);
+          countSubmitted++;
+          html += `
+            <div class="bg-slate-800/85 border border-emerald-500/40 rounded-xl p-3.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-bold text-white text-sm truncate">${escapeHtml(data.namaJuri || namaDefault)}</p>
+                <p class="text-[11px] text-slate-300 mt-0.5">
+                  ${escapeHtml(ASPEK_PENILAIAN.aspek1)}: <b>${data.a1}</b> · 
+                  ${escapeHtml(ASPEK_PENILAIAN.aspek2)}: <b>${data.a2}</b> · 
+                  ${escapeHtml(ASPEK_PENILAIAN.aspek3)}: <b>${data.a3}</b>
+                </p>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="text-2xl font-black text-emerald-400">${data.total}</span>
+                <span class="block text-[10px] text-emerald-300 font-bold uppercase">${labelJuri} ✓</span>
+              </div>
+            </div>`;
+        } else {
+          html += `
+            <div class="bg-slate-800/40 border border-slate-700/70 rounded-xl p-3.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-semibold text-slate-200 text-sm truncate">${escapeHtml(namaDefault)}</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">${labelJuri} — Sedang mengamati penampilan...</p>
+              </div>
+              <span class="shrink-0 px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 text-xs font-semibold animate-pulse">Menilai...</span>
+            </div>`;
+        }
+      });
+
+      container.innerHTML = html;
+      document.getElementById("activeGrandTotal").textContent = grandTotal;
+      document.getElementById("activeAvg").textContent = countSubmitted > 0
+        ? `Rata-rata per juri: ${(grandTotal / countSubmitted).toFixed(2)} (${countSubmitted}/3 juri masuk)`
+        : "Menunggu input nilai juri";
+    }
+
+    db.ref("lomba").on("value", (snapshot) => {
+      const data = snapshot.val() || {};
+      const activeId = data.activeId || null;
+      const pesertaMap = data.peserta || {};
+
+      const activePeserta = activeId && pesertaMap[activeId] ? pesertaMap[activeId] : null;
+      if (activePeserta) {
+        document.getElementById("activeUrutan").textContent = "Urutan Tampil #" + escapeHtml(activePeserta.urutan);
+        document.getElementById("activeNama").textContent = activePeserta.namaKelompok;
+        document.getElementById("activeKelas").textContent = "Kelas " + activePeserta.kelas;
+        renderJuriStatus(activePeserta.nilai || {});
+      } else {
+        document.getElementById("activeUrutan").textContent = "Urutan: -";
+        document.getElementById("activeNama").textContent = "Menunggu Peserta Berikutnya";
+        document.getElementById("activeKelas").textContent = "SMPN 57 Surabaya";
+        renderJuriStatus(null);
+      }
+
+      const list = Object.keys(pesertaMap).map((id) => {
+        const p = pesertaMap[id];
+        const n = p.nilai || {};
+        const j1 = n.juri1 && n.juri1.submitted ? Number(n.juri1.total) : null;
+        const j2 = n.juri2 && n.juri2.submitted ? Number(n.juri2.total) : null;
+        const j3 = n.juri3 && n.juri3.submitted ? Number(n.juri3.total) : null;
+        const total = (j1 || 0) + (j2 || 0) + (j3 || 0);
+        const count = (j1 !== null ? 1 : 0) + (j2 !== null ? 1 : 0) + (j3 !== null ? 1 : 0);
+        return { id, ...p, j1, j2, j3, total, count };
+      });
+
+      list.sort((a, b) => {
+        if (b.total !== a.total) return b.total - a.total;
+        if (b.count !== a.count) return b.count - a.count;
+        return Number(a.urutan) - Number(b.urutan);
+      });
+
+      document.getElementById("totalPesertaInfo").textContent = list.length + " Kelompok";
+      const tbody = document.getElementById("leaderboardBody");
+
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-10 text-slate-500">Belum ada data peserta.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map((item, index) => {
+        const rank = index + 1;
+        let rankBadge = `<span class="font-bold text-slate-400">${rank}</span>`;
+        if (item.total > 0) {
+          if (rank === 1) rankBadge = '<span class="text-xl">🥇</span>';
+          else if (rank === 2) rankBadge = '<span class="text-xl">🥈</span>';
+          else if (rank === 3) rankBadge = '<span class="text-xl">🥉</span>';
+        }
+        const isAktif = item.id === activeId ? "bg-blue-900/35 border-l-4 border-l-cyan-400" : "hover:bg-slate-800/40";
+        return `
+          <tr class="${isAktif} transition-colors">
+            <td class="py-2 px-2 text-center">${rankBadge}</td>
+            <td class="py-2 px-2 text-center text-slate-400 font-semibold">#${escapeHtml(item.urutan)}</td>
+            <td class="py-2 px-3">
+              <span class="font-bold text-white">${escapeHtml(item.namaKelompok)}</span>
+              <span class="ml-2 text-xs px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 font-bold">${escapeHtml(item.kelas)}</span>
+            </td>
+            <td class="py-2 px-2 text-center text-slate-300">${item.j1 !== null ? item.j1 : "-"}</td>
+            <td class="py-2 px-2 text-center text-slate-300">${item.j2 !== null ? item.j2 : "-"}</td>
+            <td class="py-2 px-2 text-center text-slate-300">${item.j3 !== null ? item.j3 : "-"}</td>
+            <td class="py-2 px-3 text-right font-black text-base ${item.total > 0 ? "text-emerald-400" : "text-slate-600"}">${item.total}</td>
+          </tr>`;
+      }).join("");
+    });
+  </script>
+</body>
+</html>

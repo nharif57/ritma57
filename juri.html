@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Penjurian RITMA57 — SMPN 57 Surabaya</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="config.js"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen pb-10 font-sans">
+
+  <!-- Layar Login Juri -->
+  <div id="loginBox" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl p-6 space-y-4">
+      <div class="text-center">
+        <p id="loginPlatform" class="text-xs font-bold text-blue-600 uppercase tracking-wider"></p>
+        <h1 class="text-xl font-extrabold text-slate-900 mt-1">Masuk Halaman Juri</h1>
+      </div>
+
+      <div>
+        <label class="block text-sm font-semibold mb-1">Pilih Nama Juri</label>
+        <select id="selectJuriSlot" class="w-full border border-slate-300 rounded-xl p-3 bg-white font-semibold text-sm"></select>
+      </div>
+
+      <div>
+        <label class="block text-sm font-semibold mb-1">PIN Juri</label>
+        <input id="inputPinJuri" type="password" inputmode="numeric" placeholder="Masukkan PIN Juri" class="w-full border border-slate-300 rounded-xl p-3" />
+      </div>
+
+      <button onclick="loginJuri()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl shadow-md">
+        Mulai Menilai
+      </button>
+    </div>
+  </div>
+
+  <!-- Halaman Penilaian -->
+  <div id="appBox" class="hidden max-w-lg mx-auto p-4 space-y-4">
+    <!-- Identitas Juri -->
+    <div class="bg-blue-900 text-white rounded-2xl p-4 flex items-center justify-between shadow-md">
+      <div class="min-w-0 pr-2">
+        <p class="text-xs text-blue-200 uppercase font-bold" id="labelSlotJuri">JURI 1</p>
+        <p class="font-extrabold text-base truncate" id="labelNamaJuri">-</p>
+      </div>
+      <button onclick="gantiJuri()" class="shrink-0 text-xs bg-blue-800 hover:bg-blue-700 px-3 py-1.5 rounded-lg font-semibold">
+        Ganti Juri
+      </button>
+    </div>
+
+    <!-- Identitas Kelompok Sedang Tampil -->
+    <div class="bg-white rounded-2xl p-5 shadow-md border-l-4 border-blue-600">
+      <div class="flex items-center justify-between mb-1">
+        <span class="text-xs font-bold uppercase text-blue-600">Sedang Tampil</span>
+        <span id="viewUrutan" class="bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full text-xs font-bold">Urutan #-</span>
+      </div>
+      <h2 id="viewNamaKelompok" class="text-2xl font-black text-slate-900">Menunggu Operator...</h2>
+      <p id="viewKelas" class="text-sm font-bold text-amber-600 mt-0.5">-</p>
+    </div>
+
+    <!-- Form Nilai 3 Aspek -->
+    <div id="formNilaiBox" class="hidden bg-white rounded-2xl p-5 shadow-md space-y-4">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h3 class="font-bold text-slate-800">Input Penilaian</h3>
+        <span id="statusKirim" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-700">Belum Dinilai</span>
+      </div>
+
+      <div>
+        <label id="lblA1" class="block text-sm font-bold text-slate-700 mb-1"></label>
+        <input id="a1" type="number" inputmode="numeric" oninput="hitungTotal()" placeholder="0 - 100" class="w-full border-2 border-slate-200 focus:border-blue-500 outline-none rounded-xl p-3 text-lg font-bold" />
+      </div>
+
+      <div>
+        <label id="lblA2" class="block text-sm font-bold text-slate-700 mb-1"></label>
+        <input id="a2" type="number" inputmode="numeric" oninput="hitungTotal()" placeholder="0 - 100" class="w-full border-2 border-slate-200 focus:border-blue-500 outline-none rounded-xl p-3 text-lg font-bold" />
+      </div>
+
+      <div>
+        <label id="lblA3" class="block text-sm font-bold text-slate-700 mb-1"></label>
+        <input id="a3" type="number" inputmode="numeric" oninput="hitungTotal()" placeholder="0 - 100" class="w-full border-2 border-slate-200 focus:border-blue-500 outline-none rounded-xl p-3 text-lg font-bold" />
+      </div>
+
+      <!-- Skor Total -->
+      <div class="bg-slate-900 text-white rounded-xl p-4 flex items-center justify-between">
+        <span class="font-bold text-sm uppercase tracking-wider text-slate-300">Skor Total Anda</span>
+        <span id="previewTotal" class="text-3xl font-black text-emerald-400">0</span>
+      </div>
+
+      <button onclick="kirimNilai()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold py-4 rounded-xl shadow-lg text-lg transition">
+        Kirim & Simpan Nilai
+      </button>
+    </div>
+  </div>
+
+  <script>
+    let currentActiveId = null;
+    let juriSlot = localStorage.getItem("juri_slot") || "";
+    let namaJuri = DATA_JURI[juriSlot] || "";
+
+    document.getElementById("loginPlatform").textContent = NAMA_PLATFORM + " — SMPN 57 Surabaya";
+    document.title = `Penjurian ${NAMA_PLATFORM} — SMPN 57 Surabaya`;
+
+    // Isi dropdown nama juri otomatis dari config.js
+    const selectSlotEl = document.getElementById("selectJuriSlot");
+    ["juri1", "juri2", "juri3"].forEach((slot, idx) => {
+      const opt = document.createElement("option");
+      opt.value = slot;
+      opt.textContent = `Juri ${idx + 1} — ${DATA_JURI[slot]}`;
+      if (slot === juriSlot) opt.selected = true;
+      selectSlotEl.appendChild(opt);
+    });
+
+    // Tampilkan nama 3 aspek penilaian dari config.js
+    document.getElementById("lblA1").textContent = `1. ${ASPEK_PENILAIAN.aspek1} (${NILAI_MIN}-${NILAI_MAX})`;
+    document.getElementById("lblA2").textContent = `2. ${ASPEK_PENILAIAN.aspek2} (${NILAI_MIN}-${NILAI_MAX})`;
+    document.getElementById("lblA3").textContent = `3. ${ASPEK_PENILAIAN.aspek3} (${NILAI_MIN}-${NILAI_MAX})`;
+
+    if (sessionStorage.getItem("juri_auth") === "ok" && juriSlot && DATA_JURI[juriSlot]) {
+      bukaHalamanNilai();
+    }
+
+    function loginJuri() {
+      const slot = document.getElementById("selectJuriSlot").value;
+      const pin = document.getElementById("inputPinJuri").value.trim();
+
+      if (pin !== PIN_JURI) return alert("PIN Juri salah!");
+
+      juriSlot = slot;
+      namaJuri = DATA_JURI[slot];
+      localStorage.setItem("juri_slot", slot);
+      sessionStorage.setItem("juri_auth", "ok");
+      bukaHalamanNilai();
+    }
+
+    function gantiJuri() {
+      sessionStorage.removeItem("juri_auth");
+      location.reload();
+    }
+
+    function bukaHalamanNilai() {
+      document.getElementById("loginBox").classList.add("hidden");
+      document.getElementById("appBox").classList.remove("hidden");
+      document.getElementById("labelSlotJuri").textContent = juriSlot.toUpperCase().replace("JURI", "JURI ");
+      document.getElementById("labelNamaJuri").textContent = namaJuri;
+      pantauPesertaAktif();
+    }
+
+    function hitungTotal() {
+      const v1 = parseFloat(document.getElementById("a1").value) || 0;
+      const v2 = parseFloat(document.getElementById("a2").value) || 0;
+      const v3 = parseFloat(document.getElementById("a3").value) || 0;
+      document.getElementById("previewTotal").textContent = v1 + v2 + v3;
+    }
+
+    function pantauPesertaAktif() {
+      db.ref("lomba/activeId").on("value", (snap) => {
+        const newId = snap.val();
+        if (!newId) {
+          currentActiveId = null;
+          document.getElementById("viewUrutan").textContent = "Urutan #-";
+          document.getElementById("viewNamaKelompok").textContent = "Menunggu Operator...";
+          document.getElementById("viewKelas").textContent = "Belum ada kelompok yang ditampilkan";
+          document.getElementById("formNilaiBox").classList.add("hidden");
+          return;
+        }
+
+        if (newId !== currentActiveId) {
+          currentActiveId = newId;
+          muatDetailPeserta(newId);
+        }
+      });
+    }
+
+    function muatDetailPeserta(id) {
+      db.ref("lomba/peserta/" + id).once("value", (snap) => {
+        const p = snap.val();
+        if (!p) return;
+        document.getElementById("viewUrutan").textContent = "Urutan #" + p.urutan;
+        document.getElementById("viewNamaKelompok").textContent = p.namaKelompok;
+        document.getElementById("viewKelas").textContent = "Kelas " + p.kelas;
+        document.getElementById("formNilaiBox").classList.remove("hidden");
+
+        const nilaiSaya = p.nilai && p.nilai[juriSlot] ? p.nilai[juriSlot] : null;
+        if (nilaiSaya && nilaiSaya.submitted) {
+          document.getElementById("a1").value = nilaiSaya.a1;
+          document.getElementById("a2").value = nilaiSaya.a2;
+          document.getElementById("a3").value = nilaiSaya.a3;
+          setStatusBadge(true);
+        } else {
+          document.getElementById("a1").value = "";
+          document.getElementById("a2").value = "";
+          document.getElementById("a3").value = "";
+          setStatusBadge(false);
+        }
+        hitungTotal();
+      });
+    }
+
+    function setStatusBadge(sudah) {
+      const el = document.getElementById("statusKirim");
+      if (sudah) {
+        el.textContent = "Nilai Terkirim ✓";
+        el.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700";
+      } else {
+        el.textContent = "Belum Dinilai";
+        el.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-700";
+      }
+    }
+
+    function kirimNilai() {
+      if (!currentActiveId) return alert("Belum ada peserta aktif!");
+      const raw1 = document.getElementById("a1").value;
+      const raw2 = document.getElementById("a2").value;
+      const raw3 = document.getElementById("a3").value;
+
+      if (raw1 === "" || raw2 === "" || raw3 === "") {
+        return alert("Harap isi ketiga aspek penilaian!");
+      }
+
+      const a1 = Number(raw1);
+      const a2 = Number(raw2);
+      const a3 = Number(raw3);
+
+      if ([a1, a2, a3].some((v) => isNaN(v) || v < NILAI_MIN || v > NILAI_MAX)) {
+        return alert(`Nilai harus di antara ${NILAI_MIN} sampai ${NILAI_MAX}!`);
+      }
+
+      const total = a1 + a2 + a3;
+      db.ref(`lomba/peserta/${currentActiveId}/nilai/${juriSlot}`).set({
+        namaJuri: namaJuri,
+        a1: a1,
+        a2: a2,
+        a3: a3,
+        total: total,
+        submitted: true,
+        updatedAt: Date.now()
+      }).then(() => {
+        setStatusBadge(true);
+        alert("Nilai berhasil dikirim ke layar IFP!");
+      }).catch((err) => {
+        alert("Gagal mengirim nilai: " + err.message);
+      });
+    }
+  </script>
+</body>
+</html>
