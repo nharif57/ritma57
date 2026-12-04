@@ -51,8 +51,3 @@ function escapeHtml(text) {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
 }
-<html>
-<html>
-
-</html>
-</html>
