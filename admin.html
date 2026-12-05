@@ -128,17 +128,17 @@
       bukaAdmin();
     }
 
-    function cekLoginAdmin() {
+        function cekLoginAdmin() {
       const user = document.getElementById("userAdminInput").value.trim();
       const pin = document.getElementById("pinAdminInput").value.trim();
       if (user === ADMIN_USERNAME && pin === PIN_ADMIN) {
         sessionStorage.setItem("admin_auth", "ok");
         bukaAdmin();
-            } else {
+      } else {
         alert("Username atau Password Operator salah!");
       }
-      }
     }
+
 
     function bukaAdmin() {
       document.getElementById("adminLogin").classList.add("hidden");
