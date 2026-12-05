@@ -12,7 +12,7 @@ const firebaseConfig = {
 
 // 2. IDENTITAS PLATFORM
 const NAMA_PLATFORM = "RITMA57";
-const SUBJUDUL_PLATFORM = "Class Meeting Senam Kreasi Irama — SMPN 57 Surabaya";
+const SUBJUDUL_PLATFORM = "Class Meeting Senam Irama Kreasi — SMPN 57 Surabaya";
 
 // 3. DAFTAR JURI TETAP
 const DATA_JURI = {
