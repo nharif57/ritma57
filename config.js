@@ -34,9 +34,11 @@ const NILAI_MIN = 0;
 const NILAI_MAX = 100;
 
 // 6. AKSES LOGIN OPERATOR & JURI (Ubah PIN sesuai kebutuhan)
+// 6. AKSES LOGIN OPERATOR & JURI
 const ADMIN_USERNAME = "admin57";
-const PIN_ADMIN = "5757";
-const PIN_JURI = "1234";
+const PIN_ADMIN = "Spenmaju#57";
+const PIN_JURI = "JuriRitma57!";
+
 
 // --- JANGAN UBAH KODE DI BAWAH INI ---
 firebase.initializeApp(firebaseConfig);
