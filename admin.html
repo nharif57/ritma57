@@ -4,16 +4,23 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Operator admin57 — RITMA57</title>
+  <link rel="icon" type="image/jpeg" href="logo-smpn57.jpg" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
   <script src="config.js"></script>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen p-4 md:p-8 font-sans">
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col p-4 md:p-8 font-sans">
 
   <!-- Login Operator -->
-  <div id="adminLogin" class="max-w-sm mx-auto mt-16 bg-white p-6 rounded-2xl shadow-lg space-y-4">
+  <div id="adminLogin" class="w-full max-w-sm mx-auto my-auto bg-white p-6 rounded-2xl shadow-lg space-y-4">
     <div class="text-center">
+      <img
+        src="logo-smpn57.jpg"
+        alt="Logo SMPN 57 Surabaya"
+        class="h-16 w-16 object-contain mx-auto mb-2"
+        onerror="this.style.display='none'"
+      />
       <p id="adminPlatformTitle" class="text-xs font-bold text-blue-600 uppercase tracking-wider"></p>
       <h1 class="text-xl font-extrabold mt-1">Login Operator</h1>
     </div>
@@ -31,7 +38,7 @@
   </div>
 
   <!-- Dashboard Operator -->
-  <div id="adminApp" class="hidden max-w-6xl mx-auto space-y-6">
+  <div id="adminApp" class="hidden flex-1 w-full max-w-6xl mx-auto space-y-6">
     <div class="bg-white rounded-2xl p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
       <div>
         <h1 class="text-2xl font-extrabold text-slate-900">Panel Operator (<span id="badgeAdminName">admin57</span>)</h1>
@@ -49,7 +56,6 @@
 
     <!-- Form Tambah Satuan & Input Massal -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <!-- Tambah Satuan -->
       <div class="bg-white rounded-2xl p-6 shadow-sm space-y-3">
         <h2 class="font-bold text-lg">Tambah 1 Kelompok</h2>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -62,13 +68,12 @@
         </button>
       </div>
 
-      <!-- Input Massal 25 Kelompok -->
       <div class="bg-white rounded-2xl p-6 shadow-sm space-y-3">
         <h2 class="font-bold text-lg">Input Massal Cepat (Copy-Paste Excel)</h2>
         <p class="text-xs text-slate-500">
           Format tiap baris: <b>Urutan ; Nama Kelompok ; Kelas</b> (atau salin langsung 3 kolom dari Excel lalu tempel di sini).
         </p>
-        <textarea id="bulkInput" rows="3" placeholder="1; Tim Garuda; 9A&#10;2; Tim Nusantara; 9B&#10;3; Tim Pelita; 9C" class="w-full border rounded-xl p-3 text-sm font-mono"></textarea>
+        <textarea id="bulkInput" rows="3" placeholder="1; TAURISTA SQUAD; 9A&#10;2; FATIH SQUAD; 9D" class="w-full border rounded-xl p-3 text-sm font-mono"></textarea>
         <button onclick="importMassal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-2.5 rounded-xl w-full sm:w-auto">
           Import Semua Baris
         </button>
@@ -97,6 +102,13 @@
     </div>
   </div>
 
+  <!-- Footer Copyright -->
+  <footer class="mt-auto pt-8 pb-2 text-center">
+    <p class="text-xs text-slate-500">
+      &copy; 2026 <span class="font-semibold text-slate-700">Arif Nur Hidayat</span>. All rights reserved.
+    </p>
+  </footer>
+
   <script>
     let dataCache = {};
 
@@ -105,7 +117,6 @@
     document.getElementById("badgeAdminName").textContent = ADMIN_USERNAME;
     document.title = `Operator ${ADMIN_USERNAME} — ${NAMA_PLATFORM}`;
 
-    // Isi pilihan kelas 9A s.d. 9G dari config.js
     const selectKelasEl = document.getElementById("inKelas");
     DAFTAR_KELAS.forEach((kls) => {
       const opt = document.createElement("option");
