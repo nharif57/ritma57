@@ -1,0 +1,40 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>RITMA57 — Live Score</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#070b1a">
+<link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="RITMA57">
+<link rel="stylesheet" href="live.css">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="config.js"></script><script src="live.js"></script><script src="pwa.js" defer></script>
+</head><body>
+<header class="top"><img src="logo-smpn57.jpg" alt="" onerror="this.style.display='none'"><div><h1 id="jd"></h1><small id="sj"></small></div><span class="sp"></span><span class="live" id="live"><i></i><span id="liveT">LIVE</span></span></header>
+<main class="page">
+  <section class="card stage">
+    <div class="rh"><span class="chip">Sedang tampil</span><span class="mut" id="ur">Urutan -</span></div>
+    <h2 id="nm">Menunggu peserta…</h2><p class="kl" id="kl">SMPN 57 Surabaya</p>
+    <div id="jc"></div>
+    <div class="tot"><div><b>Skor akhir gabungan</b><small id="av">Menunggu nilai juri</small></div><div class="big" id="gt">0</div></div>
+  </section>
+  <section class="board"><div id="pod"></div>
+    <div class="card"><div class="rh"><h3>Klasemen sementara</h3><span class="mut" id="cnt"></span></div><div id="rows"></div></div>
+  </section>
+</main>
+<footer class="foot"><button id="btnInstall" hidden>Pasang aplikasi</button> <a href="ifp.html">Mode IFP (layar besar)</a><br>&copy; 2026 Arif Nur Hidayat. All rights reserved.</footer>
+<script>
+const $ = (id) => document.getElementById(id);
+$("jd").textContent = NAMA_PLATFORM; $("sj").textContent = SUBJUDUL_PLATFORM; document.title = NAMA_PLATFORM + " — Live Score";
+function render() {
+  const { rows, aktif } = Live.snapshot();
+  $("ur").textContent = aktif ? "Urutan #" + aktif.urutan : "Urutan -";
+  $("nm").textContent = aktif ? aktif.namaKelompok : "Menunggu peserta berikutnya";
+  $("kl").textContent = aktif ? "Kelas " + aktif.kelas : "SMPN 57 Surabaya";
+  $("jc").innerHTML = Live.juriHtml(aktif);
+  Live.tween($("gt"), aktif ? aktif.total : 0);
+  $("av").textContent = aktif && aktif.count ? "Rata-rata per juri " + (aktif.total / aktif.count).toFixed(1) + " (" + aktif.count + "/3 juri)" : "Menunggu nilai juri";
+  $("pod").innerHTML = Live.podHtml(rows);
+  $("cnt").textContent = rows.length + " kelompok";
+  $("rows").innerHTML = rows.length ? rows.map((r) => Live.rowHtml(r, aktif && aktif.id)).join("") : '<p class="empty">Belum ada data peserta.</p>';
+}
+Live.start(render, (on) => { $("live").className = "live" + (on ? "" : " off"); $("liveT").textContent = on ? "LIVE" : "TERPUTUS"; });
+</script></body></html>

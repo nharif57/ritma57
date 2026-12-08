@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#070b1a">
+<title>Panel Operator — RITMA57</title>
+<link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="live.css">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="config.js"></script><script src="pwa.js" defer></script>
+<style>
+.ad{display:grid;gap:1rem;padding:0 1rem 1.5rem;max-width:1200px;margin:0 auto}.g2{display:grid;gap:1rem}@media(min-width:900px){.g2{grid-template-columns:1fr 1fr}}
+.b{border:0;border-radius:.7rem;padding:.6rem 1rem;font:700 .9rem inherit;font-family:inherit;cursor:pointer;background:var(--cy);color:#04202a}
+.b.g{background:#1d2755;color:var(--tx);border:1px solid var(--line)}.b.w{background:var(--go);color:#2a1d00}.b.r{background:#4a1822;color:#ffb3bd}.b.ok{background:var(--ok);color:#052a1d}
+.bar2{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.8rem}
+input,select,textarea{width:100%;background:#0e1530;color:var(--tx);border:1.5px solid var(--line);border-radius:.7rem;padding:.65rem;font:inherit}
+textarea{font-family:ui-monospace,monospace;font-size:.85rem}input:focus,select:focus,textarea:focus,.b:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
+.fl{display:grid;grid-template-columns:5rem 8rem 1fr;gap:.5rem;margin:.6rem 0}@media(max-width:560px){.fl{grid-template-columns:1fr 1fr}.fl input:last-child{grid-column:1/-1}}
+.jc2{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:.25rem .8rem;margin:.2rem .3rem 0 0;font-size:.85rem;color:var(--mut)}.jc2.ok{color:var(--ok);border-color:#1d5a52}
+.sw{display:flex;align-items:center;gap:.5rem;font-weight:600;margin-top:.8rem}.sw input{width:auto}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.9rem}th{color:var(--mut);text-align:left;font-weight:600;padding:.5rem}td{padding:.55rem;border-top:1px solid #1d2a5a;vertical-align:middle}
+tr.on{background:#10306066}.c{text-align:center}.tt{font-weight:800;color:var(--go)}.ac{text-align:right;white-space:nowrap}.ac .b{padding:.35rem .6rem;font-size:.78rem;margin-left:.2rem}
+.lg{font-size:.85rem;padding:.3rem 0;border-bottom:1px solid #1d2a5a}.lg span{color:var(--mut);margin-right:.5rem}#logBox{max-height:16rem;overflow:auto}
+.err{color:var(--bad);min-height:1.3em;font-size:.9rem;margin:.5rem 0}.note{color:var(--go);font-size:.85rem;min-height:1.2em;margin-top:.6rem}
+dialog{border:1px solid var(--line);border-radius:1.1rem;background:var(--p2);color:var(--tx);width:min(420px,calc(100% - 2rem));padding:1.2rem}dialog::backdrop{background:#030612cc}
+#toast{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);background:#1d2755;border:1px solid var(--line);padding:.6rem 1.2rem;border-radius:99px;opacity:0;transition:opacity .2s;pointer-events:none}#toast.show{opacity:1}
+</style></head><body>
+
+<main id="login" hidden style="max-width:420px;margin:12vh auto;padding:1rem"><section class="card">
+  <h1 style="font-size:1.4rem;margin-bottom:.3rem">Masuk operator</h1><p class="mut" id="sj"></p>
+  <label class="mut" style="display:block;margin-top:1rem">Password operator<input id="pw" type="password" autocomplete="current-password" style="margin-top:.4rem"></label>
+  <p class="err" id="lerr" role="alert"></p><button class="b" id="bLogin" style="width:100%">Masuk panel operator</button>
+</section></main>
+
+<div id="app" hidden>
+<header class="top"><img src="logo-smpn57.jpg" alt="" onerror="this.style.display='none'"><div><h1>Panel Operator</h1><small id="jd"></small></div><span class="sp"></span>
+  <span class="live off" id="live"><i></i><span id="liveT">TERPUTUS</span></span><button class="b g" id="bOut">Keluar</button></header>
+<main class="ad">
+  <section class="card">
+    <div class="rh"><span class="chip">Kontrol panggung</span><span class="mut" id="sMeta"></span></div>
+    <h2 style="font-size:1.8rem;font-weight:900;letter-spacing:-.02em" id="sNama"></h2>
+    <div id="sJuri"></div>
+    <div class="bar2">
+      <button class="b g" id="bPrev">← Sebelumnya</button><button class="b ok" id="bNext">Berikutnya →</button>
+      <button class="b g" id="bJeda">Jeda layar</button><button class="b" id="bSkor" hidden></button><button class="b g" id="bBabak"></button>
+    </div>
+    <label class="sw"><input type="checkbox" id="cTahan"> Tahan hasil: skor baru tampil di layar setelah dibuka operator</label>
+    <p class="note" id="sStat"></p>
+  </section>
+
+  <div class="g2">
+    <section class="card"><h3>Tambah 1 kelompok</h3>
+      <div class="fl"><input id="inUrut" type="number" placeholder="No."><select id="inKelas"></select><input id="inNama" placeholder="Nama kelompok"></div>
+      <button class="b" id="bAdd">+ Tambah kelompok</button></section>
+    <section class="card"><h3>Impor massal</h3><p class="mut" style="margin:.4rem 0">Tiap baris: <b>Urutan ; Nama Kelompok ; Kelas</b> (atau tempel 3 kolom dari Excel).</p>
+      <textarea id="bulk" rows="3" placeholder="1; TAURISTA SQUAD; 9A&#10;2; FATIH SQUAD; 9D"></textarea>
+      <button class="b" id="bImp" style="margin-top:.6rem">Impor semua baris</button></section>
+  </div>
+
+  <section class="card"><div class="rh"><h3>Peserta &amp; nilai (<span id="cnt">0</span>)</h3>
+    <div class="bar2" style="margin:0"><button class="b g" id="bCsv">CSV</button><button class="b ok" id="bXlsx">Unduh Excel (.xlsx)</button></div></div>
+    <div class="tw"><table><thead><tr><th>Urut</th><th>Kelompok</th><th class="c">Juri 1</th><th class="c">Juri 2</th><th class="c">Juri 3</th><th class="c">Total</th><th></th></tr></thead><tbody id="tbody"></tbody></table></div></section>
+
+  <section class="card"><h3 style="margin-bottom:.5rem">Log aktivitas operator</h3><div id="logBox"></div></section>
+</main>
+<footer class="foot">&copy; 2026 Arif Nur Hidayat. All rights reserved.</footer>
+</div>
+
+<dialog id="dEdit"><h3>Edit kelompok</h3>
+  <div style="display:grid;gap:.6rem;margin:.8rem 0"><input id="eUrut" type="number" placeholder="No. urut"><input id="eNama" placeholder="Nama kelompok"><select id="eKelas"></select></div>
+  <form method="dialog" class="bar2"><button class="b g" value="cancel">Batal</button><button class="b ok" type="button" id="bSave">Simpan</button></form></dialog>
+<div id="toast" role="status"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const SLOTS = ["juri1", "juri2", "juri3"];
+let D = {}, hasilTerakhir = null, pantau = false, editId = null, tt;
+$("jd").textContent = SUBJUDUL_PLATFORM; $("sj").textContent = NAMA_PLATFORM + " — " + SUBJUDUL_PLATFORM; document.title = "Panel Operator — " + NAMA_PLATFORM;
+DAFTAR_KELAS.forEach((k) => ["inKelas", "eKelas"].forEach((id) => $(id).add(new Option("Kelas " + k, k))));
+const P = () => D.peserta || {}, ST = () => D.state || {};
+const nj = (s, id) => ((D.nilai || {})[s] || {})[id] || null;
+const daftar = () => Object.keys(P()).map((id) => ({ id, ...P()[id] })).sort((a, b) => Number(a.urutan) - Number(b.urutan));
+const urutanAda = (n, ex) => daftar().some((p) => Number(p.urutan) === n && p.id !== ex);
+const log = (a) => db.ref("lomba/log").push({ t: firebase.database.ServerValue.TIMESTAMP, aksi: a });
+function toast(m) { const t = $("toast"); t.textContent = m; t.className = "show"; clearTimeout(tt); tt = setTimeout(() => (t.className = ""), 3000); }
+
+// ---- Login ----
+$("bLogin").onclick = async () => {
+  const pw = $("pw").value; $("lerr").textContent = "";
+  if (!pw) { $("lerr").textContent = "Masukkan password operator."; return; }
+  try { await auth.signInWithEmailAndPassword(EMAIL_ADMIN, pw); }
+  catch (e) { $("lerr").textContent = e.code === "auth/network-request-failed" ? "Tidak ada koneksi internet." : e.code === "auth/too-many-requests" ? "Terlalu banyak percobaan. Tunggu beberapa menit." : "Password operator salah."; }
+};
+$("pw").addEventListener("keydown", (e) => { if (e.key === "Enter") $("bLogin").click(); });
+$("bOut").onclick = () => auth.signOut().then(() => location.reload());
+auth.onAuthStateChanged(async (u) => {
+  $("app").hidden = true; $("login").hidden = !!u;
+  if (!u) return;
+  try {
+    const role = (await db.ref("users/" + u.uid + "/role").once("value")).val();
+    if (role !== "admin") { $("login").hidden = false; $("lerr").textContent = "Akun ini bukan operator."; return auth.signOut(); }
+    $("login").hidden = true; $("app").hidden = false;
+    if (!pantau) { pantau = true; mulai(); }
+  } catch (e) { $("login").hidden = false; $("lerr").textContent = "Gagal memeriksa akun: " + e.code; auth.signOut(); }
+});
+function mulai() {
+  db.ref("lomba").on("value", (s) => { D = s.val() || {}; publikasi(); render(); }, (e) => toast("Akses ditolak: " + e.code));
+  db.ref(".info/connected").on("value", (s) => { const on = s.val() === true; $("live").className = "live" + (on ? "" : " off"); $("liveT").textContent = on ? "TERHUBUNG" : "TERPUTUS"; });
+}
+
+// ---- Salin nilai ke lomba/hasil (satu-satunya yang dibaca layar penonton), hormati mode "tahan hasil" ----
+function publikasi() {
+  const hasil = {}, st = ST(), tahan = !!st.tahanHasil, buka = st.terbuka || {};
+  SLOTS.forEach((s) => Object.keys((D.nilai || {})[s] || {}).forEach((id) => {
+    if (!P()[id] || (tahan && !buka[id])) return;
+    const n = D.nilai[s][id];
+    (hasil[id] = hasil[id] || {})[s] = { a1: Number(n.a1), a2: Number(n.a2), a3: Number(n.a3), total: Number(n.total) };
+  }));
+  const str = JSON.stringify(hasil);
+  if (str === hasilTerakhir) return;
+  hasilTerakhir = str; db.ref("lomba/hasil").set(hasil);
+}
+
+// ---- Tampilan ----
+function render() {
+  const l = daftar(), a = P()[D.activeId], st = ST(), tahan = !!st.tahanHasil, buka = st.terbuka || {};
+  $("sNama").textContent = a ? a.namaKelompok : "Layar dijeda";
+  $("sMeta").textContent = a ? `Urutan #${a.urutan} · Kelas ${a.kelas}` : "Pilih kelompok atau tekan Berikutnya";
+  $("sJuri").innerHTML = SLOTS.map((s, i) => { const n = a && nj(s, D.activeId); return `<span class="jc2 ${n ? "ok" : ""}">Juri ${i + 1}: ${n ? (n.locked ? "🔒 " : "✓ ") + Number(n.total) : "menilai…"}</span>`; }).join("");
+  $("cTahan").checked = tahan;
+  $("bSkor").hidden = !(tahan && a); $("bSkor").textContent = buka[D.activeId] ? "Sembunyikan skor" : "Buka skor ke layar";
+  $("bBabak").textContent = st.babakDikunci ? "Buka kunci babak" : "Kunci babak"; $("bBabak").className = "b " + (st.babakDikunci ? "w" : "g");
+  $("sStat").textContent = st.babakDikunci ? "Babak dikunci: juri tidak bisa mengirim atau mengubah nilai." : tahan ? "Tahan hasil aktif: skor peserta yang belum dibuka tidak tampil di layar penonton/IFP." : "";
+  $("cnt").textContent = l.length;
+  $("tbody").innerHTML = l.length ? l.map((p) => {
+    const ns = SLOTS.map((s) => nj(s, p.id)), t = ns.map((n) => (n ? Number(n.total) : null)), tot = t.reduce((x, v) => x + (v || 0), 0);
+    const ada = ns.some(Boolean), kunci = ns.some((n) => n && n.locked), sembunyi = tahan && ada && !buka[p.id], id = escapeHtml(p.id), on = p.id === D.activeId;
+    return `<tr class="${on ? "on" : ""}"><td>#${escapeHtml(p.urutan)}</td><td><b>${escapeHtml(p.namaKelompok)}</b> <span class="chip">${escapeHtml(p.kelas)}</span></td>`
+      + ns.map((n, i) => `<td class="c">${t[i] === null ? "–" : t[i]}${n && n.locked ? " 🔒" : ""}</td>`).join("")
+      + `<td class="c tt">${tot}${sembunyi ? ' <span class="chip">disembunyikan</span>' : ""}</td><td class="ac">`
+      + `<button class="b" data-a="tampil" data-id="${id}">${on ? "● Tampil" : "Tampilkan"}</button>`
+      + `<button class="b g" data-a="edit" data-id="${id}">Edit</button>`
+      + (tahan && ada ? `<button class="b g" data-a="skor" data-id="${id}">${buka[p.id] ? "Sembunyikan" : "Buka skor"}</button>` : "")
+      + (kunci ? `<button class="b w" data-a="kunci" data-id="${id}">Buka kunci</button>` : "")
+      + (ada ? `<button class="b g" data-a="reset" data-id="${id}">Reset</button>` : "")
+      + `<button class="b r" data-a="hapus" data-id="${id}">Hapus</button></td></tr>`;
+  }).join("") : '<tr><td colspan="7" class="empty">Belum ada peserta.</td></tr>';
+  const lg = Object.values(D.log || {}).sort((x, y) => y.t - x.t).slice(0, 12);
+  $("logBox").innerHTML = lg.length ? lg.map((x) => `<div class="lg"><span>${new Date(x.t).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta" })}</span>${escapeHtml(x.aksi)}</div>`).join("") : '<p class="empty">Belum ada aktivitas.</p>';
+}
+
+// ---- Aksi ----
+function setAktif(id) { db.ref("lomba/activeId").set(id); log(id ? "Tampilkan: " + P()[id].namaKelompok : "Layar dijeda"); }
+function geser(d) {
+  const l = daftar(); if (!l.length) return toast("Belum ada peserta.");
+  let i = l.findIndex((p) => p.id === D.activeId);
+  i = i < 0 ? (d > 0 ? 0 : l.length - 1) : i + d;
+  if (i < 0 || i >= l.length) return toast(d > 0 ? "Ini peserta terakhir." : "Ini peserta pertama.");
+  setAktif(l[i].id);
+}
+function toggleSkor(id) { const o = !(ST().terbuka || {})[id]; db.ref("lomba/state/terbuka/" + id).set(o ? true : null); log((o ? "Buka skor: " : "Sembunyikan skor: ") + P()[id].namaKelompok); }
+function bukaKunci(id) { const up = {}; SLOTS.forEach((s) => { const n = nj(s, id); if (n && n.locked) up[`lomba/nilai/${s}/${id}/locked`] = false; }); db.ref().update(up); log("Buka kunci nilai: " + P()[id].namaKelompok); }
+function resetNilai(id) {
+  const nama = P()[id].namaKelompok; if (!confirm(`Hapus SEMUA nilai juri untuk "${nama}"? Peserta tetap ada.`)) return;
+  const up = { ["lomba/state/terbuka/" + id]: null }; SLOTS.forEach((s) => (up[`lomba/nilai/${s}/${id}`] = null)); db.ref().update(up); log("Reset nilai: " + nama);
+}
+function hapus(id) {
+  const nama = P()[id].namaKelompok; if (!confirm(`Hapus "${nama}" beserta seluruh nilainya?`)) return;
+  if (D.activeId === id) db.ref("lomba/activeId").set(null);
+  const up = { ["lomba/peserta/" + id]: null, ["lomba/state/terbuka/" + id]: null }; SLOTS.forEach((s) => (up[`lomba/nilai/${s}/${id}`] = null)); db.ref().update(up); log("Hapus: " + nama);
+}
+function bukaEdit(id) { editId = id; const p = P()[id]; $("eUrut").value = p.urutan; $("eNama").value = p.namaKelompok; $("eKelas").value = p.kelas; $("dEdit").showModal(); }
+$("bSave").onclick = () => {
+  const u = Number($("eUrut").value), n = $("eNama").value.trim();
+  if (!u || !n) return alert("Nomor urut dan nama kelompok wajib diisi!");
+  if (urutanAda(u, editId)) return alert("Nomor urut " + u + " sudah dipakai kelompok lain!");
+  db.ref("lomba/peserta/" + editId).update({ urutan: u, namaKelompok: n, kelas: $("eKelas").value }); log("Edit peserta: " + n); $("dEdit").close();
+};
+$("tbody").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; const id = b.dataset.id;
+  ({ tampil: () => setAktif(id), edit: () => bukaEdit(id), skor: () => toggleSkor(id), kunci: () => bukaKunci(id), reset: () => resetNilai(id), hapus: () => hapus(id) })[b.dataset.a](); };
+$("bPrev").onclick = () => geser(-1); $("bNext").onclick = () => geser(1); $("bJeda").onclick = () => setAktif(null);
+$("bSkor").onclick = () => D.activeId && toggleSkor(D.activeId);
+$("bBabak").onclick = () => { const v = !ST().babakDikunci; db.ref("lomba/state/babakDikunci").set(v); log(v ? "Kunci babak" : "Buka kunci babak"); };
+$("cTahan").onchange = (e) => { db.ref("lomba/state/tahanHasil").set(e.target.checked); log(e.target.checked ? "Aktifkan tahan hasil" : "Matikan tahan hasil"); };
+$("bAdd").onclick = () => {
+  const u = Number($("inUrut").value), n = $("inNama").value.trim();
+  if (!u || !n) return alert("Nomor urut dan nama kelompok wajib diisi!");
+  if (urutanAda(u)) return alert("Nomor urut " + u + " sudah dipakai kelompok lain!");
+  db.ref("lomba/peserta").push({ urutan: u, namaKelompok: n, kelas: $("inKelas").value }).then(() => { $("inUrut").value = u + 1; $("inNama").value = ""; log("Tambah: " + n); });
+};
+$("bImp").onclick = () => {
+  const raw = $("bulk").value.trim(); if (!raw) return alert("Tempelkan daftar kelompok terlebih dahulu!");
+  const up = {}, dipakai = new Set(daftar().map((p) => Number(p.urutan))), masalah = []; let jml = 0;
+  raw.split(/\r?\n/).filter((l) => l.trim()).forEach((line, i) => {
+    const cols = line.split(/[\t;]/.test(line) ? /[\t;]/ : ",").map((c) => c.trim());
+    const u = Number(cols[0]), n = cols.slice(1, -1).join(", "), k = (cols[cols.length - 1] || "").toUpperCase();
+    if (cols.length < 3 || !u || !n) return masalah.push(`Baris ${i + 1}: format tidak terbaca`);
+    if (!DAFTAR_KELAS.includes(k)) return masalah.push(`Baris ${i + 1}: kelas "${k}" tidak dikenal`);
+    if (dipakai.has(u)) return masalah.push(`Baris ${i + 1}: nomor urut ${u} sudah dipakai`);
+    dipakai.add(u); up["lomba/peserta/" + db.ref("lomba/peserta").push().key] = { urutan: u, namaKelompok: n, kelas: k }; jml++;
+  });
+  if (masalah.length) return alert("Belum ada yang ditambahkan. Perbaiki dulu:\n" + masalah.join("\n"));
+  db.ref().update(up).then(() => { $("bulk").value = ""; log("Impor massal: " + jml + " kelompok"); toast(`Berhasil menambahkan ${jml} kelompok.`); });
+};
+
+// ---- Ekspor ----
+const safe = (v) => (typeof v === "string" && /^[=+\-@\t\r]/.test(v) ? "'" + v : v);
+function dataRekap() {
+  const rows = daftar().map((p) => { const t = SLOTS.map((s) => { const n = nj(s, p.id); return n ? Number(n.total) : null; }), ada = t.filter((v) => v !== null);
+    return { p, t, n: ada.length, tot: ada.reduce((x, y) => x + y, 0) }; })
+    .sort((x, y) => y.tot - x.tot || y.n - x.n || Number(x.p.urutan) - Number(y.p.urutan));
+  const a = [["Peringkat", "Urutan", "Kelompok", "Kelas", "Juri 1", "Juri 2", "Juri 3", "Jumlah Juri", "Total", "Rata-rata"]];
+  rows.forEach((r) => a.push([r.tot > 0 ? rows.findIndex((x) => x.tot === r.tot) + 1 : "", Number(r.p.urutan), safe(r.p.namaKelompok), safe(r.p.kelas), ...r.t.map((v) => (v === null ? "" : v)), r.n, r.tot, r.n ? Math.round(r.tot / r.n * 100) / 100 : ""]));
+  const d = [["Urutan", "Kelompok", "Kelas", "Juri", ASPEK_PENILAIAN.aspek1, ASPEK_PENILAIAN.aspek2, ASPEK_PENILAIAN.aspek3, "Total", "Dikunci", "Waktu (WIB)"]];
+  daftar().forEach((p) => SLOTS.forEach((s) => { const n = nj(s, p.id); if (n) d.push([Number(p.urutan), safe(p.namaKelompok), safe(p.kelas), DATA_JURI[s], Number(n.a1), Number(n.a2), Number(n.a3), Number(n.total), n.locked ? "Ya" : "Tidak", n.updatedAt ? new Date(n.updatedAt).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" }) : ""]); }));
+  return { a, d };
+}
+$("bXlsx").onclick = () => {
+  if (!window.XLSX) return alert("Pustaka Excel belum termuat. Periksa koneksi internet lalu muat ulang.");
+  if (!daftar().length) return alert("Belum ada data untuk diunduh.");
+  const { a, d } = dataRekap(), w = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(w, XLSX.utils.aoa_to_sheet(a), "Rekap"); XLSX.utils.book_append_sheet(w, XLSX.utils.aoa_to_sheet(d), "Detail Aspek");
+  XLSX.writeFile(w, `rekap-${NAMA_PLATFORM.toLowerCase()}.xlsx`); log("Unduh rekap Excel");
+};
+$("bCsv").onclick = () => {
+  if (!daftar().length) return alert("Belum ada data untuk diunduh.");
+  const cell = (v) => (typeof v === "number" ? String(v).replace(".", ",") : '"' + String(v ?? "").replace(/"/g, '""') + '"');
+  const csv = "\uFEFF" + dataRekap().a.map((r) => r.map(cell).join(";")).join("\n");
+  const x = document.createElement("a"); x.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); x.download = `rekap-${NAMA_PLATFORM.toLowerCase()}.csv`; x.click(); URL.revokeObjectURL(x.href);
+};
+</script></body></html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>RITMA57 — Mode IFP</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#070b1a">
+<link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="RITMA57">
+<link rel="stylesheet" href="live.css">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="config.js"></script><script src="live.js"></script><script src="pwa.js" defer></script>
+<style>
+html{font-size:clamp(12px,1.5vw,46px)}body{height:100vh;overflow:hidden;display:flex;flex-direction:column}body.idle{cursor:none}
+.top{padding:1rem 2rem}.top h1{font-size:1.8rem}.top img{width:3.6rem;height:3.6rem}.top small{font-size:.9rem}.live{font-size:1rem}
+main{flex:1;min-height:0;padding:0 2rem 1.5rem;display:grid}.scene{display:grid;gap:1.5rem;min-height:0}
+#stage{grid-template-columns:1.1fr 1fr}#board{grid-template-columns:1fr 1.25fr}
+.huge{font-size:3.6rem}.bigtot{font-size:10rem;margin-top:1rem;line-height:1}.col{display:flex;flex-direction:column;justify-content:center;min-height:0}
+#stage .jc{padding:1.1rem 1.3rem;margin-top:.9rem}#stage .jc b{font-size:1.15rem}#stage .jc small{font-size:.85rem}#stage .jc .sc{font-size:3rem}
+#board .pod{margin-top:auto}#board .rw{padding:.7rem .6rem}.pg{color:var(--mut);text-align:center;margin-top:.6rem}
+.ctl{position:fixed;right:1rem;bottom:1rem;display:flex;gap:.5rem;opacity:0;transition:opacity .3s}.ctl.show{opacity:1}
+.ctl button,.ctl a{background:#1d2755;border:1px solid var(--line);color:var(--tx);padding:.6rem 1rem;border-radius:.7rem;font:inherit;font-size:.9rem;text-decoration:none;cursor:pointer}
+@media(max-aspect-ratio:1/1){#stage,#board{grid-template-columns:1fr}html{font-size:clamp(12px,2.4vw,40px)}}
+</style></head><body>
+<header class="top"><img src="logo-smpn57.jpg" alt="" onerror="this.style.display='none'"><div><h1 id="jd"></h1><small id="sj"></small></div><span class="sp"></span><span class="live" id="live"><i></i><span id="liveT">LIVE</span></span></header>
+<main>
+  <section class="scene" id="stage">
+    <div class="card col"><div class="rh"><span class="chip">Sedang tampil</span><span class="mut" id="ur"></span></div>
+      <h2 class="huge" id="nm"></h2><p class="kl" id="kl" style="font-size:1.6rem"></p>
+      <div class="mut" style="margin-top:1.2rem">Skor akhir gabungan</div><div class="big bigtot" id="gt">0</div><div class="mut" id="av"></div></div>
+    <div class="col" id="jc"></div>
+  </section>
+  <section class="scene" id="board" hidden>
+    <div class="col"><div class="rh"><h3 style="font-size:1.6rem">Klasemen sementara</h3></div><div id="pod"></div></div>
+    <div class="card col" style="justify-content:flex-start"><div id="rows"></div><div class="pg" id="pg"></div></div>
+  </section>
+</main>
+<div class="ctl" id="ctl"><button id="bMode"></button><button id="bFs">Layar penuh (F)</button><a href="index.html">Keluar</a></div>
+<script>
+const $ = (id) => document.getElementById(id);
+$("jd").textContent = NAMA_PLATFORM; $("sj").textContent = SUBJUDUL_PLATFORM;
+const MODES = ["auto", "stage", "board"], LBL = { auto: "Otomatis", stage: "Panggung", board: "Klasemen" }, PS = 8;
+let mode = localStorage.getItem("ifp_mode"), page = 0;
+if (!MODES.includes(mode)) mode = "auto";
+function render() {
+  const { rows, aktif } = Live.snapshot(), stage = mode === "stage" || (mode === "auto" && !!aktif);
+  $("stage").hidden = !stage; $("board").hidden = stage; $("bMode").textContent = "Tampilan: " + LBL[mode] + " (M)";
+  if (stage) {
+    $("ur").textContent = aktif ? "Urutan #" + aktif.urutan : "";
+    $("nm").textContent = aktif ? aktif.namaKelompok : "Menunggu peserta berikutnya";
+    $("kl").textContent = aktif ? "Kelas " + aktif.kelas : "SMPN 57 Surabaya";
+    $("jc").innerHTML = Live.juriHtml(aktif); Live.tween($("gt"), aktif ? aktif.total : 0);
+    $("av").textContent = aktif && aktif.count ? "Rata-rata per juri " + (aktif.total / aktif.count).toFixed(1) + " · " + aktif.count + "/3 juri" : "Menunggu nilai juri";
+  } else {
+    const pages = Math.max(1, Math.ceil(rows.length / PS)); if (page >= pages) page = 0;
+    $("pod").innerHTML = Live.podHtml(rows);
+    $("rows").innerHTML = rows.length ? rows.slice(page * PS, page * PS + PS).map((r) => Live.rowHtml(r, aktif && aktif.id)).join("") : '<p class="empty">Belum ada data peserta.</p>';
+    $("pg").textContent = pages > 1 ? "Halaman " + (page + 1) + " dari " + pages : "";
+  }
+}
+setInterval(() => { page++; if (!$("board").hidden) render(); }, 8000);
+Live.start(render, (on) => { $("live").className = "live" + (on ? "" : " off"); $("liveT").textContent = on ? "LIVE" : "TERPUTUS"; });
+let idle; function wake() { $("ctl").classList.add("show"); document.body.classList.remove("idle"); clearTimeout(idle); idle = setTimeout(() => { $("ctl").classList.remove("show"); document.body.classList.add("idle"); }, 3000); }
+["mousemove", "touchstart", "keydown"].forEach((e) => addEventListener(e, wake)); wake();
+function fs() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }
+function cyc() { mode = MODES[(MODES.indexOf(mode) + 1) % 3]; localStorage.setItem("ifp_mode", mode); render(); }
+$("bFs").onclick = fs; $("bMode").onclick = cyc;
+addEventListener("keydown", (e) => { const k = e.key.toLowerCase(); if (k === "f") fs(); if (k === "m") cyc(); });
+let wl; async function lock() { try { wl = await navigator.wakeLock.request("screen"); } catch (e) {} } lock();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) lock(); });
+</script></body></html>

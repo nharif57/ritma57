@@ -1,0 +1,56 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
+    },
+
+    "lomba": {
+      ".read": "auth != null && root.child('users/' + auth.uid + '/role').val() === 'admin'",
+      "activeId": {
+        ".read": true,
+        ".write": "auth != null && root.child('users/' + auth.uid + '/role').val() === 'admin'"
+      },
+      "peserta": {
+        ".read": true,
+        ".write": "auth != null && root.child('users/' + auth.uid + '/role').val() === 'admin'"
+      },
+      "state": {
+        ".write": "auth != null && root.child('users/' + auth.uid + '/role').val() === 'admin'"
+      },
+      "log": {
+        ".write": "auth != null && root.child('users/' + auth.uid + '/role').val() === 'admin'"
+      },
+      "hasil": {
+        ".read": true,
+        ".write": "auth != null && root.child('users/' + auth.uid + '/role').val() === 'admin'"
+      },
+      "nilai": {
+        ".read": "auth != null && root.child('users/' + auth.uid + '/role').val() === 'admin'",
+        ".write": "auth != null && root.child('users/' + auth.uid + '/role').val() === 'admin'",
+
+        "$slot": {
+          ".read": "auth != null && root.child('users/' + auth.uid + '/slot').val() === $slot",
+
+          "$pid": {
+            ".write": "auth != null && root.child('users/' + auth.uid + '/role').val() === 'juri' && root.child('users/' + auth.uid + '/slot').val() === $slot && root.child('lomba/activeId').val() === $pid && root.child('lomba/state/babakDikunci').val() !== true && data.child('locked').val() !== true",
+            ".validate": "newData.hasChildren(['a1','a2','a3','total','updatedAt'])",
+
+            "a1": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+            "a2": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+            "a3": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+            "total": { ".validate": "newData.val() === newData.parent().child('a1').val() + newData.parent().child('a2').val() + newData.parent().child('a3').val()" },
+            "namaJuri": { ".validate": "newData.isString() && newData.val().length < 80" },
+            "locked": { ".validate": "newData.isBoolean()" },
+            "updatedAt": { ".validate": "newData.val() === now" },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    }
+  }
+}

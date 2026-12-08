@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0c1226" />
+<title>Penjurian RITMA57</title>
+<link rel="icon" type="image/jpeg" href="logo-smpn57.jpg" />
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script src="config.js"></script>
+<script src="pwa.js" defer></script>
+<style>
+:root{--bg:#0c1226;--card:#151d3a;--line:#2a3566;--tx:#eef1ff;--mut:#94a0cf;--acc:#2dd4ee;--gold:#f5b73b;--ok:#34d399;--bad:#f87171}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:radial-gradient(800px 420px at 50% -8%,#1f2c6b,var(--bg));color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.wrap{max-width:520px;margin:0 auto;padding:16px;display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.center{text-align:center}.logo{width:64px;height:64px;object-fit:contain}
+h1{font-size:1.4rem;margin:.2rem 0 1rem}h2{font-size:1.5rem;line-height:1.2;margin:.3rem 0}h3{font-size:1rem;margin:0}
+label{display:block;text-align:left;font-weight:600;font-size:.9rem;color:var(--mut);margin-bottom:12px}
+select,input[type=password],input[type=number]{width:100%;margin-top:6px;background:#0e1530;color:var(--tx);border:1.5px solid var(--line);border-radius:12px;padding:13px;font:inherit}
+select:focus,input:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pwrow{display:flex;gap:8px}.pwrow input{margin-top:6px}
+.btn{width:100%;border:0;border-radius:14px;padding:15px;font:700 1.05rem inherit;font-family:inherit;background:var(--acc);color:#04202a;cursor:pointer}
+.btn.ok{background:var(--ok);color:#052a1d}.btn.line{background:transparent;color:var(--tx);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.ghost{background:transparent;border:1.5px solid var(--line);color:var(--mut);border-radius:12px;padding:0 14px;margin-top:6px;font:inherit;cursor:pointer}
+.err{color:var(--bad);min-height:1.3em;margin:0 0 10px;font-size:.9rem}
+.bar{display:flex;align-items:center;gap:12px}.av{width:46px;height:46px;border-radius:50%;background:#26357f;display:grid;place-items:center;font-weight:800;overflow:hidden;flex:none}
+.av img{width:100%;height:100%;object-fit:cover}.who{flex:1;min-width:0}.who b{display:block;font-size:.95rem}.who small{color:var(--mut)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--bad);margin-right:6px}.dot.on{background:var(--ok)}
+.badge{display:inline-block;border-radius:99px;padding:3px 11px;font-size:.8rem;font-weight:700;background:#3a2f12;color:var(--gold)}
+.badge.sent{background:#0f3a2c;color:var(--ok)}.badge.lock{background:#3a1a22;color:var(--bad)}
+.hero{border-left:5px solid var(--acc)}.hero small{color:var(--mut)}.kelas{color:var(--gold);font-weight:700}
+.row{margin:14px 0}.rh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.rh label{margin:0;color:var(--tx);flex:1}.rh input{width:88px;margin:0;text-align:center;font-size:1.25rem;font-weight:800}
+input[type=range]{width:100%;accent-color:var(--acc);height:34px;margin:4px 0 0}
+.total{display:flex;justify-content:space-between;align-items:baseline;background:#0e1530;border-radius:14px;padding:14px 16px;margin:16px 0}
+.total b{font-size:2.6rem;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1}.total span{color:var(--mut)}
+.acts{display:grid;gap:10px}.note{font-size:.85rem;color:var(--mut);margin:0}
+.hist{display:grid;gap:10px;max-height:380px;overflow:auto;margin-top:12px}
+.item{border:1px solid var(--line);border-radius:14px;padding:12px;background:#10183a}
+.item .t{display:flex;justify-content:space-between;gap:8px}.item b.s{color:var(--gold);font-size:1.2rem}
+.item .a{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;font-size:.78rem;color:var(--mut)}.item .a b{display:block;color:var(--tx);font-size:.95rem}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--tx);max-width:400px;width:calc(100% - 32px);padding:20px}
+dialog::backdrop{background:rgba(3,6,18,.75)}dialog form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d2755;border:1px solid var(--line);padding:11px 18px;border-radius:99px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;max-width:92%;text-align:center}
+#toast.show{opacity:1}#toast.bad{border-color:var(--bad)}#toast.ok{border-color:var(--ok)}
+footer{text-align:center;color:var(--mut);font-size:.75rem;padding:8px 0 20px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<main id="login" class="wrap" hidden>
+  <section class="card center">
+    <img class="logo" src="logo-smpn57.jpg" alt="" onerror="this.style.display='none'" />
+    <p id="pf" class="note"></p>
+    <h1>Masuk sebagai juri</h1>
+    <label>Nama juri<select id="selSlot"></select></label>
+    <label>Password
+      <div class="pwrow"><input id="pw" type="password" autocomplete="current-password" /><button type="button" class="ghost" id="tgl">Lihat</button></div>
+    </label>
+    <p id="loginErr" class="err" role="alert"></p>
+    <button class="btn" id="btnLogin">Mulai menilai</button>
+  </section>
+</main>
+
+<main id="app" class="wrap" hidden>
+  <header class="card bar">
+    <div class="av" id="av"></div>
+    <div class="who"><small id="slotLbl"></small><b id="namaLbl"></b><small><i class="dot" id="dot"></i><span id="dotTxt">Menghubungkan…</span></small></div>
+    <button class="ghost" id="btnOut" style="margin:0;padding:9px 13px">Keluar</button>
+  </header>
+
+  <section class="card hero">
+    <small id="urut">Urutan #-</small>
+    <h2 id="nama">Menunggu operator…</h2>
+    <div class="kelas" id="kelas">Belum ada kelompok yang ditampilkan</div>
+  </section>
+
+  <section class="card" id="formBox" hidden>
+    <div class="rh"><h3>Penilaian Anda</h3><span id="badge" class="badge">Belum dikirim</span></div>
+    <div id="rows"></div>
+    <div class="total"><span>Total</span><b id="tot">0</b></div>
+    <div class="acts">
+      <button class="btn ok" id="btnKirim">Kirim nilai</button>
+      <button class="btn line" id="btnKunci" hidden>Kunci nilai final</button>
+      <p class="note" id="noteForm">Setelah dikirim, nilai masih bisa diperbaiki sampai Anda menguncinya.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="rh">
+      <div><h3>Riwayat penilaian</h3><p class="note"><span id="hCount">0</span> kelompok · rata-rata <b id="hAvg">0</b></p></div>
+      <button class="ghost" id="btnCsv" style="margin:0;padding:9px 13px">Unduh CSV</button>
+    </div>
+    <div class="hist" id="hist"><p class="note center">Belum ada nilai yang Anda kirim.</p></div>
+  </section>
+</main>
+
+<dialog id="dlg">
+  <h3 id="dTitle"></h3><div id="dBody" class="note" style="margin-top:8px;color:var(--tx)"></div>
+  <form method="dialog"><button class="btn line" value="cancel">Batal</button><button class="btn" value="ok" id="dOk">Ya</button></form>
+</dialog>
+<div id="toast" role="status"></div>
+<footer>&copy; 2026 Arif Nur Hidayat. All rights reserved.</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const SLOTS = ["juri1", "juri2", "juri3"];
+let slot = null, nama = "", activeId = null, pesertaMap = {}, nilaiMap = {};
+let dirty = false, formId = null, unsub = [], tmr;
+
+$("pf").textContent = NAMA_PLATFORM + " — " + SUBJUDUL_PLATFORM;
+document.title = "Penjurian " + NAMA_PLATFORM;
+SLOTS.forEach((s, i) => {
+  const o = document.createElement("option");
+  o.value = s; o.textContent = "Juri " + (i + 1) + " — " + DATA_JURI[s];
+  $("selSlot").appendChild(o);
+});
+$("selSlot").value = localStorage.getItem("juri_slot") || "juri1";
+$("tgl").onclick = () => { const p = $("pw"); const h = p.type === "password"; p.type = h ? "text" : "password"; $("tgl").textContent = h ? "Sembunyi" : "Lihat"; };
+$("pw").addEventListener("keydown", (e) => { if (e.key === "Enter") login(); });
+$("btnLogin").onclick = login;
+$("btnOut").onclick = () => auth.signOut();
+
+function toast(msg, type) {
+  const t = $("toast"); t.textContent = msg; t.className = "show " + (type || "");
+  clearTimeout(tmr); tmr = setTimeout(() => (t.className = ""), 3200);
+}
+function ask(title, body, okLabel) {
+  return new Promise((res) => {
+    const d = $("dlg"); $("dTitle").textContent = title; $("dBody").innerHTML = body; $("dOk").textContent = okLabel;
+    d.returnValue = "cancel"; d.onclose = () => res(d.returnValue === "ok"); d.showModal();
+  });
+}
+function pesanAuth(e) {
+  const c = e && e.code;
+  if (["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found", "auth/invalid-login-credentials"].includes(c)) return "Password salah. Periksa lalu coba lagi.";
+  if (c === "auth/too-many-requests") return "Terlalu banyak percobaan. Tunggu beberapa menit.";
+  if (c === "auth/network-request-failed") return "Tidak ada koneksi internet.";
+  return "Gagal masuk (" + (c || "tidak diketahui") + ").";
+}
+
+async function login() {
+  const s = $("selSlot").value, pw = $("pw").value;
+  $("loginErr").textContent = "";
+  if (!pw) { $("loginErr").textContent = "Masukkan password terlebih dahulu."; return; }
+  $("btnLogin").disabled = true;
+  try { localStorage.setItem("juri_slot", s); await auth.signInWithEmailAndPassword(EMAIL_JURI[s], pw); }
+  catch (e) { $("loginErr").textContent = pesanAuth(e); }
+  $("btnLogin").disabled = false;
+}
+
+auth.onAuthStateChanged(async (user) => {
+  stopAll();
+  if (!user) { $("app").hidden = true; $("login").hidden = false; $("pw").value = ""; return; }
+  try {
+    const snap = await db.ref("users/" + user.uid).once("value");
+    const u = snap.val();
+    if (!u || u.role !== "juri" || !DATA_JURI[u.slot]) {
+      $("loginErr").textContent = "Akun ini belum terdaftar sebagai juri. Hubungi operator.";
+      return auth.signOut();
+    }
+    slot = u.slot; nama = DATA_JURI[slot]; mulai();
+  } catch (e) { $("loginErr").textContent = "Gagal memeriksa akun: " + e.code; auth.signOut(); }
+});
+
+function stopAll() { unsub.forEach((f) => f()); unsub = []; activeId = null; formId = null; dirty = false; pesertaMap = {}; nilaiMap = {}; }
+function listen(ref, fn) {
+  const h = (s) => fn(s.val());
+  ref.on("value", h, (e) => toast("Akses ditolak: " + e.code, "bad"));
+  unsub.push(() => ref.off("value", h));
+}
+
+function mulai() {
+  $("login").hidden = true; $("app").hidden = false;
+  $("slotLbl").textContent = "Juri " + slot.slice(-1);
+  $("namaLbl").textContent = nama;
+  const av = $("av"); av.textContent = nama.charAt(0);
+  if (FOTO_JURI[slot]) { const im = new Image(); im.onload = () => { av.textContent = ""; av.appendChild(im); }; im.src = FOTO_JURI[slot]; }
+  listen(db.ref(".info/connected"), (on) => { $("dot").className = "dot" + (on ? " on" : ""); $("dotTxt").textContent = on ? "Terhubung" : "Terputus — nilai akan terkirim saat online"; });
+  listen(db.ref("lomba/activeId"), (v) => { activeId = v; render(); });
+  listen(db.ref("lomba/peserta"), (v) => { pesertaMap = v || {}; render(); renderRiwayat(); });
+  listen(db.ref("lomba/nilai/" + slot), (v) => { nilaiMap = v || {}; render(); renderRiwayat(); });
+}
+
+// ----- Form -----
+[1, 2, 3].forEach((i) => {
+  $("rows").insertAdjacentHTML("beforeend",
+    `<div class="row"><div class="rh"><label for="a${i}">${i}. ${escapeHtml(ASPEK_PENILAIAN["aspek" + i])}</label>
+    <input id="a${i}" type="number" inputmode="numeric" min="${NILAI_MIN}" max="${NILAI_MAX}" step="1" placeholder="–" /></div>
+    <input id="r${i}" type="range" min="${NILAI_MIN}" max="${NILAI_MAX}" step="1" value="${NILAI_MIN}" aria-label="Geser nilai ${i}" /></div>`);
+  $("a" + i).addEventListener("input", () => { const v = $("a" + i).value; if (v !== "") $("r" + i).value = v; touch(); });
+  $("r" + i).addEventListener("input", () => { $("a" + i).value = $("r" + i).value; touch(); });
+});
+function touch() { dirty = true; updTotal(); }
+function updTotal() { $("tot").textContent = [1, 2, 3].reduce((s, i) => s + (Number($("a" + i).value) || 0), 0); }
+function fill(n) {
+  [1, 2, 3].forEach((i) => { const v = n ? n["a" + i] : ""; $("a" + i).value = v; $("r" + i).value = v === "" ? NILAI_MIN : v; });
+  updTotal();
+}
+function readScores() {
+  const v = [1, 2, 3].map((i) => $("a" + i).value);
+  if (v.some((x) => x === "")) { toast("Isi ketiga aspek penilaian dulu.", "bad"); return null; }
+  const n = v.map(Number);
+  if (n.some((x) => !Number.isInteger(x) || x < NILAI_MIN || x > NILAI_MAX)) { toast(`Nilai harus bilangan bulat ${NILAI_MIN}–${NILAI_MAX}.`, "bad"); return null; }
+  return n;
+}
+
+function render() {
+  const p = activeId && pesertaMap[activeId];
+  if (!p) {
+    $("urut").textContent = "Urutan #-"; $("nama").textContent = "Menunggu operator…";
+    $("kelas").textContent = "Belum ada kelompok yang ditampilkan"; $("formBox").hidden = true; formId = null; return;
+  }
+  $("urut").textContent = "Urutan #" + p.urutan; $("nama").textContent = p.namaKelompok; $("kelas").textContent = "Kelas " + p.kelas;
+  $("formBox").hidden = false;
+  const n = nilaiMap[activeId] || null;
+  if (formId !== activeId) {
+    if (dirty && formId) toast("Peserta berganti — isian yang belum dikirim dihapus.", "bad");
+    fill(n); formId = activeId; dirty = false;
+  } else if (!dirty) fill(n);
+  const locked = !!(n && n.locked), sent = !!n;
+  [1, 2, 3].forEach((i) => { $("a" + i).disabled = locked; $("r" + i).disabled = locked; });
+  $("btnKirim").disabled = locked; $("btnKirim").textContent = sent ? "Perbarui nilai" : "Kirim nilai";
+  $("btnKunci").hidden = !sent || locked;
+  $("badge").textContent = locked ? "Terkunci" : sent ? "Terkirim" : "Belum dikirim";
+  $("badge").className = "badge" + (locked ? " lock" : sent ? " sent" : "");
+  $("noteForm").textContent = locked ? "Nilai sudah dikunci. Minta operator membuka kunci jika perlu diubah." : "Setelah dikirim, nilai masih bisa diperbaiki sampai Anda menguncinya.";
+}
+
+$("btnKirim").onclick = async () => {
+  const n = readScores(); if (!n) return;
+  const id = activeId, p = pesertaMap[id]; if (!p) return;
+  const ok = await ask("Kirim nilai?", `<b>${escapeHtml(p.namaKelompok)}</b> (Kelas ${escapeHtml(p.kelas)})<br>${n.join(" + ")} = <b>${n[0] + n[1] + n[2]}</b>`, "Ya, kirim");
+  if (!ok) return;
+  try {
+    await db.ref(`lomba/nilai/${slot}/${id}`).set({ namaJuri: nama, a1: n[0], a2: n[1], a3: n[2], total: n[0] + n[1] + n[2], locked: false, updatedAt: firebase.database.ServerValue.TIMESTAMP });
+    dirty = false; toast("Nilai terkirim.", "ok");
+  } catch (e) { toast(e.code === "PERMISSION_DENIED" ? "Ditolak: peserta sudah berganti, nilai dikunci, atau babak ditutup operator." : "Gagal mengirim: " + e.message, "bad"); }
+};
+$("btnKunci").onclick = async () => {
+  const id = activeId, p = pesertaMap[id]; if (!p) return;
+  if (dirty) return toast("Ada perubahan belum dikirim. Kirim dulu sebelum mengunci.", "bad");
+  const ok = await ask("Kunci nilai final?", `Nilai untuk <b>${escapeHtml(p.namaKelompok)}</b> tidak bisa diubah lagi, kecuali operator membuka kunci.`, "Ya, kunci");
+  if (!ok) return;
+  try { await db.ref(`lomba/nilai/${slot}/${id}/locked`).set(true); toast("Nilai dikunci.", "ok"); }
+  catch (e) { toast("Gagal mengunci: " + e.code, "bad"); }
+};
+
+// ----- Riwayat & CSV -----
+function riwayat() {
+  return Object.keys(nilaiMap).filter((id) => pesertaMap[id]).map((id) => ({ ...nilaiMap[id], ...pesertaMap[id], id }))
+    .sort((a, b) => Number(a.urutan) - Number(b.urutan));
+}
+function renderRiwayat() {
+  const l = riwayat(); $("hCount").textContent = l.length;
+  $("hAvg").textContent = l.length ? (l.reduce((s, x) => s + Number(x.total), 0) / l.length).toFixed(1) : "0";
+  $("hist").innerHTML = l.length ? l.map((x) => `<div class="item"><div class="t"><div><b>#${escapeHtml(x.urutan)} ${escapeHtml(x.namaKelompok)}</b> <small>${escapeHtml(x.kelas)}</small>${x.locked ? ' <span class="badge lock">Terkunci</span>' : ""}</div><b class="s">${escapeHtml(x.total)}</b></div>
+    <div class="a"><span>${escapeHtml(ASPEK_PENILAIAN.aspek1)}<b>${escapeHtml(x.a1)}</b></span><span>${escapeHtml(ASPEK_PENILAIAN.aspek2)}<b>${escapeHtml(x.a2)}</b></span><span>${escapeHtml(ASPEK_PENILAIAN.aspek3)}<b>${escapeHtml(x.a3)}</b></span></div></div>`).join("")
+    : '<p class="note center">Belum ada nilai yang Anda kirim.</p>';
+}
+const cell = (v) => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+$("btnCsv").onclick = () => {
+  const l = riwayat(); if (!l.length) return toast("Belum ada nilai untuk diunduh.", "bad");
+  const head = ["Urutan", "Kelompok", "Kelas", "Juri", ASPEK_PENILAIAN.aspek1, ASPEK_PENILAIAN.aspek2, ASPEK_PENILAIAN.aspek3, "Total", "Status", "Waktu (WIB)"];
+  const rows = l.map((x) => [x.urutan, x.namaKelompok, x.kelas, nama, x.a1, x.a2, x.a3, x.total, x.locked ? "Terkunci" : "Terkirim",
+    x.updatedAt ? new Date(x.updatedAt).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" }) : ""].map(cell).join(";"));
+  const blob = new Blob(["\uFEFF" + head.map(cell).join(";") + "\n" + rows.join("\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `rekapan-${slot}.csv`; a.click(); URL.revokeObjectURL(a.href);
+};
+</script>
+</body>
+</html>
