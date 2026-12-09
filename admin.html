@@ -2,8 +2,9 @@
 <html lang="id"><head><meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#070b1a">
 <title>Panel Operator — RITMA57</title>
-<link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-admin-192.png"><link rel="manifest" href="manifest-admin.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon-admin.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RITMA Admin">
 <link rel="stylesheet" href="live.css">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -32,6 +33,7 @@ dialog{border:1px solid var(--line);border-radius:1.1rem;background:var(--p2);co
   <h1 style="font-size:1.4rem;margin-bottom:.3rem">Masuk operator</h1><p class="mut" id="sj"></p>
   <label class="mut" style="display:block;margin-top:1rem">Password operator<input id="pw" type="password" autocomplete="current-password" style="margin-top:.4rem"></label>
   <p class="err" id="lerr" role="alert"></p><button class="b" id="bLogin" style="width:100%">Masuk panel operator</button>
+  <button class="b g" id="btnInstall" hidden style="width:100%;margin-top:.6rem">Pasang aplikasi operator</button>
 </section></main>
 
 <div id="app" hidden>
