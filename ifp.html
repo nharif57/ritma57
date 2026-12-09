@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>RITMA57 — Mode IFP</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#070b1a">
-<link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="RITMA57">
+<link rel="icon" href="icon-ifp-192.png"><link rel="manifest" href="manifest-ifp.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon-ifp.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="RITMA IFP">
 <link rel="stylesheet" href="live.css">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -32,7 +32,7 @@ main{flex:1;min-height:0;padding:0 2rem 1.5rem;display:grid}.scene{display:grid;
     <div class="card col" style="justify-content:flex-start"><div id="rows"></div><div class="pg" id="pg"></div></div>
   </section>
 </main>
-<div class="ctl" id="ctl"><button id="bMode"></button><button id="bFs">Layar penuh (F)</button><a href="index.html">Keluar</a></div>
+<div class="ctl" id="ctl"><button id="btnInstall" hidden>Pasang aplikasi</button><button id="bMode"></button><button id="bFs">Layar penuh (F)</button><a href="index.html">Keluar</a></div>
 <script>
 const $ = (id) => document.getElementById(id);
 $("jd").textContent = NAMA_PLATFORM; $("sj").textContent = SUBJUDUL_PLATFORM;
