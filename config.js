@@ -18,7 +18,7 @@ const SUBJUDUL_PLATFORM = "Class Meeting Senam Irama Kreasi — SMPN 57 Surabaya
 const DATA_JURI = {
   juri1: "ARISYAHMAN BUDI KURNIAWAN",
   juri2: "MAYA KARTIKA DEWI",
-  juri3: "MARINA HERMAWATI"
+  juri3: "FANIA PUTRI KRISTANDI"
 };
 
 // Email akun di Firebase Authentication (BUKAN rahasia, boleh dilihat orang).
